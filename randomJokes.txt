@@ -1,0 +1,189 @@
+from pathlib import Path
+import random
+import tkinter as tk
+from tkinter import messagebox
+
+# Built-in jokes so the app works immediately with no external file errors
+DEFAULT_JOKES = [
+    ("Why did the chicken cross the road?", "To get to the other side."),
+    ("What do you call a fake noodle?", "An impasta."),
+    ("Why don't scientists trust atoms?", "Because they make up everything!"),
+    ("Why did the math book look sad?", "Because it had too many problems."),
+    ("What do you call a bear with no teeth?", "A gummy bear."),
+    ("Why can't you give Elsa a balloon?", "Because she will let it go."),
+    ("What do you call cheese that isn't yours?", "Nacho cheese."),
+    ("Why did the bicycle fall over?", "Because it was two-tired."),
+    ("What do you call a sleeping dinosaur?", "A dino-snore."),
+    ("Why did the scarecrow win an award?", "Because he was outstanding in his field!"),
+]
+
+
+def load_jokes(filename="randomJokes.txt"):
+    """Loads jokes from randomJokes.txt if valid, otherwise uses built-in jokes."""
+    script_dir = Path(__file__).resolve().parent
+    candidate_paths = [
+        script_dir / filename,
+        script_dir / "resources" / filename,
+        Path.cwd() / filename,
+    ]
+
+    jokes = []
+    for path in candidate_paths:
+        if path.exists() and path.is_file():
+            try:
+                with path.open("r", encoding="utf-8") as file:
+                    for raw_line in file:
+                        line = raw_line.strip()
+                        if "?" in line:
+                            setup_part, punchline_part = line.split("?", 1)
+                            setup = (setup_part + "?").strip()
+                            punchline = punchline_part.strip()
+                            if setup and punchline:
+                                jokes.append((setup, punchline))
+            except OSError:
+                pass
+            if jokes:
+                return jokes
+
+    return DEFAULT_JOKES.copy()
+
+
+class AlexaJokeApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Alexa Joke Assistant")
+        self.root.geometry("560x360")
+        self.root.configure(bg="#1e242b")
+        self.root.resizable(False, False)
+
+        self.jokes = load_jokes()
+        self.current_joke = None
+        self.remaining_jokes = []
+
+        self.main_frame = tk.Frame(self.root, bg="#1e242b", padx=25, pady=25)
+        self.main_frame.pack(fill="both", expand=True)
+
+        # Header
+        self.title_label = tk.Label(
+            self.main_frame,
+            text="ALEXA JOKE ASSISTANT",
+            font=("Segoe UI", 16, "bold"),
+            fg="#38bdf8",
+            bg="#1e242b",
+        )
+        self.title_label.pack(pady=(0, 15))
+
+        # Joke Setup Display
+        self.setup_label = tk.Label(
+            self.main_frame,
+            text='Click "Alexa tell me a Joke" to get started.',
+            font=("Segoe UI", 12, "bold"),
+            fg="#f8fafc",
+            bg="#1e242b",
+            wraplength=500,
+            justify="center",
+        )
+        self.setup_label.pack(pady=(10, 8))
+
+        # Punchline Display
+        self.punchline_label = tk.Label(
+            self.main_frame,
+            text="",
+            font=("Segoe UI", 11, "italic"),
+            fg="#94a3b8",
+            bg="#1e242b",
+            wraplength=500,
+            justify="center",
+        )
+        self.punchline_label.pack(pady=(0, 20))
+
+        # Primary Action Button
+        self.alexa_btn = tk.Button(
+            self.main_frame,
+            text="Alexa tell me a Joke",
+            font=("Segoe UI", 11, "bold"),
+            bg="#38bdf8",
+            fg="#0f172a",
+            activebackground="#0284c7",
+            activeforeground="#ffffff",
+            relief="flat",
+            padx=18,
+            pady=8,
+            cursor="hand2",
+            command=self.tell_joke,
+        )
+        self.alexa_btn.pack(pady=(0, 12))
+
+        # Secondary Buttons Row
+        btn_row = tk.Frame(self.main_frame, bg="#1e242b")
+        btn_row.pack(pady=(0, 12))
+
+        self.punchline_btn = tk.Button(
+            btn_row,
+            text="Show Punchline",
+            font=("Segoe UI", 10, "bold"),
+            bg="#334155",
+            fg="#f8fafc",
+            activebackground="#475569",
+            activeforeground="#ffffff",
+            relief="flat",
+            width=15,
+            pady=6,
+            cursor="hand2",
+            command=self.show_punchline,
+        )
+        self.punchline_btn.grid(row=0, column=0, padx=6)
+
+        self.next_btn = tk.Button(
+            btn_row,
+            text="Next Joke",
+            font=("Segoe UI", 10, "bold"),
+            bg="#334155",
+            fg="#f8fafc",
+            activebackground="#475569",
+            activeforeground="#ffffff",
+            relief="flat",
+            width=15,
+            pady=6,
+            cursor="hand2",
+            command=self.tell_joke,
+        )
+        self.next_btn.grid(row=0, column=1, padx=6)
+
+        # Quit Button
+        self.quit_btn = tk.Button(
+            self.main_frame,
+            text="Quit",
+            font=("Segoe UI", 10),
+            bg="#475569",
+            fg="#f8fafc",
+            activebackground="#ef4444",
+            activeforeground="#ffffff",
+            relief="flat",
+            width=12,
+            pady=5,
+            cursor="hand2",
+            command=self.root.destroy,
+        )
+        self.quit_btn.pack()
+
+    def tell_joke(self):
+        if not self.remaining_jokes:
+            self.remaining_jokes = self.jokes.copy()
+            random.shuffle(self.remaining_jokes)
+
+        self.current_joke = self.remaining_jokes.pop()
+        self.setup_label.config(text=self.current_joke[0])
+        self.punchline_label.config(text="")
+
+    def show_punchline(self):
+        if not self.current_joke:
+            messagebox.showinfo("Alexa Joke Assistant", 'Click "Alexa tell me a Joke" first!')
+            return
+        self.punchline_label.config(text=self.current_joke[1])
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = AlexaJokeApp(root)
+    root.mainloop()
